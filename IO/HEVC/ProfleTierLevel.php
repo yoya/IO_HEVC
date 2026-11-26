@@ -73,8 +73,8 @@ class IO_HEVC_ProfileTierLevel {
                 $this->general_inbld_flag = $bit->getUIBit();
             } else {
                 $this->general_reserved_zero_bit = $bit->getUIBit();
-                if ($general_reserved_zero_bit !== 0) {
-                    throw new Exception("ERROR: general_reserved_zero_bit:$general_reserved_zero_bit");
+                if ($this->general_reserved_zero_bit !== 0) {
+                    throw new Exception("ERROR: general_reserved_zero_bit:{$this->general_reserved_zero_bit}");
                 }
             }
             $this->general_level_idc = $bit->getUIBits(8);
