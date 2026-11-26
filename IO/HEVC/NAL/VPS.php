@@ -7,7 +7,7 @@
 */
 
 require_once dirname(__FILE__).'/../Dump.php';
-require_once dirname(__FILE__).'/../ProfleTierLevel.php';
+require_once dirname(__FILE__).'/../ProfileTierLevel.php';
 
 class IO_HEVC_NAL_VPS {
     // Table 7-3.2.1  (T-REC-H.265-201612)

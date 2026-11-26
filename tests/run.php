@@ -105,5 +105,25 @@ $hevc = parseHEVC(vps(ptl(4, 1 << (31 - 4), "000100000".str_repeat("0", 34))));
 check("ptl 422chroma parse", 1, $hevc->getNALByType(32)->unit->profile_tier_level->general_max_422chroma_constraint_flag);
 check("ptl 422chroma dump", true, strpos(dumpOf($hevc), "general_max_422chroma_constraint_flag:1 general_max_420chroma_constraint_flag:0") !== false);
 
+/*
+ * IO_HEVC_ProfileTierLevel file name (psr-0 autoload, old file name, SPS.php alone)
+ */
+// run $code in a child php with the repo and the current include_path, return stdout
+function childPHP($code) {
+    global $root;
+    $cmd = escapeshellarg(PHP_BINARY).' -d error_reporting=0 -d include_path='.
+        escapeshellarg(get_include_path()).' -r '.escapeshellarg($code).' '.escapeshellarg($root);
+    return shell_exec($cmd);
+}
+$psr0 = 'spl_autoload_register(function ($c) { $f = $GLOBALS["argv"][1]."/".str_replace("_", "/", $c).".php"; '.
+    'if (is_file($f)) { require $f; } }); ';
+check('ptl psr-0 autoload', 'yes',
+      childPHP($psr0.'echo class_exists("IO_HEVC_ProfileTierLevel") ? "yes" : "no";'));
+check('ptl old file name', 'yes',
+      childPHP('require_once "IO/HEVC/ProfleTierLevel.php"; require_once "IO/HEVC/ProfileTierLevel.php"; '.
+               'require_once "IO/HEVC.php"; echo class_exists("IO_HEVC_ProfileTierLevel", false) ? "yes" : "no";'));
+check('ptl from SPS.php', 'yes',
+      childPHP('require_once "IO/HEVC/NAL/SPS.php"; echo class_exists("IO_HEVC_ProfileTierLevel", false) ? "yes" : "no";'));
+
 echo "passed: $passed, failed: $failed".PHP_EOL;
 exit($failed ? 1 : 0);
