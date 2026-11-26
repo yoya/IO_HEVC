@@ -106,6 +106,52 @@ check("ptl 422chroma parse", 1, $hevc->getNALByType(32)->unit->profile_tier_leve
 check("ptl 422chroma dump", true, strpos(dumpOf($hevc), "general_max_422chroma_constraint_flag:1 general_max_420chroma_constraint_flag:0") !== false);
 
 /*
+ * profile_tier_level with sub-layers (vps_max_sub_layers_minus1 > 0)
+ */
+// VPS with vps_max_sub_layers_minus1=$n, $ptl bits, vps_sub_layer_ordering_info_present_flag=1
+function vpsSub($n, $ptl) {
+    $s = '0000 1 1 000000 '.sprintf('%03b', $n).' 1'.str_repeat('1', 16).$ptl.'1'.'1';
+    return "\0\0\0\1"."\x40\x01".epb(bits2bytes($s));
+}
+$general = ptl(1, 1 << (31 - 1), str_repeat('0', 43));  // general_level_idc=93
+// no sub-layer profile/level present: only flags and reserved_zero_2bits
+$hevc = parseHEVC(vpsSub(1, $general.'0 0'.str_repeat('00', 7)));
+check('ptl sub-layers none parse', true, is_object($hevc));
+if (is_object($hevc)) {
+    $vps = $hevc->getNALByType(32)->unit;
+    check('ptl sub-layers none', array(array()), $vps->profile_tier_level->sub_layers);
+    check('ptl sub-layers none next field', 1, $vps->vps_sub_layer_ordering_info_present_flag);
+}
+// sub-layer 0: profile (idc 4, 422chroma=1) and level 64, sub-layer 1: level 60 only
+$sub0 = '01 1 00100'.sprintf('%032b', 1 << (31 - 4)).'1 0 0 1'.'000100000'.str_repeat('0', 34).'1'.sprintf('%08b', 64);
+$sub1 = sprintf('%08b', 60);
+$hevc = parseHEVC(vpsSub(2, $general.'1 1 0 1'.str_repeat('00', 6).$sub0.$sub1));
+check('ptl sub-layers parse', true, is_object($hevc));
+if (is_object($hevc)) {
+    $vps = $hevc->getNALByType(32)->unit;
+    $ptl = $vps->profile_tier_level;
+    check('ptl sub-layers general_level_idc', 93, $ptl->general_level_idc);
+    check('ptl sub-layers present flags', array(array(1, 0), array(1, 1)),
+          array($ptl->sub_layer_profile_present_flag, $ptl->sub_layer_level_present_flag));
+    $s0 = $ptl->sub_layers[0];
+    check('ptl sub-layer 0', array(1, 1, 4, 1, 1, 0, 1, 64),
+          array($s0['sub_layer_profile_space'], $s0['sub_layer_tier_flag'], $s0['sub_layer_profile_idc'],
+                $s0['sub_layer_profile_compatibility_flag'][4], $s0['sub_layer_progressive_source_flag'],
+                $s0['sub_layer_max_12bit_constraint_flag'], $s0['sub_layer_max_422chroma_constraint_flag'],
+                $s0['sub_layer_level_idc']));
+    check('ptl sub-layer 0 inbld_flag', 1, $s0['sub_layer_inbld_flag']);
+    check('ptl sub-layer 1', array('sub_layer_level_idc' => 60), $ptl->sub_layers[1]);
+    check('ptl sub-layers next field', 1, $vps->vps_sub_layer_ordering_info_present_flag);
+    $out = dumpOf($hevc);
+    foreach (array("        sub_layer[0]:\n            sub_layer_profile_space:1 sub_layer_tier_flag:1 sub_layer_profile_idc:4\n",
+                   "            sub_layer_max_422chroma_constraint_flag:1 sub_layer_max_420chroma_constraint_flag:0",
+                   "            sub_layer_inbld_flag:1\n            sub_layer_level_idc:64\n",
+                   "        sub_layer[1]:\n            sub_layer_level_idc:60\n") as $line) {
+        check('ptl sub-layers dump '.trim(strtok($line, "\n")), true, strpos($out, $line) !== false);
+    }
+}
+
+/*
  * IO_HEVC_ProfileTierLevel file name (psr-0 autoload, old file name, SPS.php alone)
  */
 // run $code in a child php with the repo and the current include_path, return stdout
