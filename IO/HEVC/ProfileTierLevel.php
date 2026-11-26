@@ -27,13 +27,7 @@ class IO_HEVC_ProfileTierLevel {
             $this->general_interlaced_source_flag = $bit->getUIBit();
             $this->general_non_packed_constraint_flag = $bit->getUIBit();
             $this->general_frame_only_constraint_flag = $bit->getUIBit();
-            if (($general_profile_idc === 4) || ($general_profile_compatibility_flag[4]) ||
-                ($general_profile_idc === 5) || ($general_profile_compatibility_flag[5]) ||
-                ($general_profile_idc === 6) || ($general_profile_compatibility_flag[6]) ||
-                ($general_profile_idc === 7) || ($general_profile_compatibility_flag[7]) ||
-                ($general_profile_idc === 8) || ($general_profile_compatibility_flag[8]) ||
-                ($general_profile_idc === 9) || ($general_profile_compatibility_flag[9]) ||
-                ($general_profile_idc === 10) || ($general_profile_compatibility_flag[10])) {
+            if ($this->hasConstraintFlags($general_profile_idc, $general_profile_compatibility_flag)) {
                 $this->general_max_12bit_constraint_flag = $bit->getUIBit();
                 $this->general_max_10bit_constraint_flag = $bit->getUIBit();
                 $this->general_max_8bit_constraint_flag = $bit->getUIBit();
@@ -43,9 +37,7 @@ class IO_HEVC_ProfileTierLevel {
                 $this->general_intra_constraint_flag = $bit->getUIBit();
                 $this->general_one_picture_only_constraint_flag = $bit->getUIBit();
                 $this->general_lower_bit_rate_constraint_flag = $bit->getUIBit();
-                if (($general_profile_idc === 5) || ($general_profile_compatibility_flag[5]) ||
-                    ($general_profile_idc === 9) || ($general_profile_compatibility_flag[9]) ||
-                    ($general_profile_idc === 10) || ($general_profile_compatibility_flag[10])) {
+                if ($this->has14bitConstraintFlag($general_profile_idc, $general_profile_compatibility_flag)) {
                     $this->general_max_14bit_constraint_flag =
                                                              $bit->getUIBit();
                     $general_reserved_zero_33bits = $bit->getUIBits(33);
@@ -58,20 +50,23 @@ class IO_HEVC_ProfileTierLevel {
                         throw new Exception("ERROR: general_reserved_zero_34bits:$general_reserved_zero_34bits");
                     }
                 }
+            } else if ($this->hasOnePictureOnlyFlag($general_profile_idc, $general_profile_compatibility_flag)) {
+                $general_reserved_zero_7bits = $bit->getUIBits(7);
+                if ($general_reserved_zero_7bits !== 0) {
+                    throw new Exception("ERROR: general_reserved_zero_7bits:$general_reserved_zero_7bits");
+                }
+                $this->general_one_picture_only_constraint_flag = $bit->getUIBit();
+                $general_reserved_zero_35bits = $bit->getUIBits(35);
+                if ($general_reserved_zero_35bits !== 0) {
+                    throw new Exception("ERROR: general_reserved_zero_35bits:$general_reserved_zero_35bits");
+                }
             } else {
                 $general_reserved_zero_43bits = $bit->getUIBits(43);
                     if ($general_reserved_zero_43bits !== 0) {
                         throw new Exception("ERROR: general_reserved_zero_43bits:$general_reserved_zero_43bits");
                     }
             }
-            if (((1 <= $general_profile_idc) && ($general_profile_idc <= 5)) ||
-                ($general_profile_idc === 9) ||
-                $general_profile_compatibility_flag[1] ||
-                $general_profile_compatibility_flag[2] ||
-                $general_profile_compatibility_flag[3] ||
-                $general_profile_compatibility_flag[4] ||
-                $general_profile_compatibility_flag[5] ||
-                $general_profile_compatibility_flag[9]) {
+            if ($this->hasInbldFlag($general_profile_idc, $general_profile_compatibility_flag)) {
                 $this->general_inbld_flag = $bit->getUIBit();
             } else {
                 $this->general_reserved_zero_bit = $bit->getUIBit();
@@ -137,6 +132,16 @@ class IO_HEVC_ProfileTierLevel {
                             throw new Exception("ERROR: sub_layer_reserved_zero_34bits[$i]:$sub_layer_reserved_zero_34bits");
                         }
                     }
+                } else if ($this->hasOnePictureOnlyFlag($sub_layer_profile_idc, $sub_layer_profile_compatibility_flag)) {
+                    $sub_layer_reserved_zero_7bits = $bit->getUIBits(7);
+                    if ($sub_layer_reserved_zero_7bits !== 0) {
+                        throw new Exception("ERROR: sub_layer_reserved_zero_7bits[$i]:$sub_layer_reserved_zero_7bits");
+                    }
+                    $sub["sub_layer_one_picture_only_constraint_flag"] = $bit->getUIBit();
+                    $sub_layer_reserved_zero_35bits = $bit->getUIBits(35);
+                    if ($sub_layer_reserved_zero_35bits !== 0) {
+                        throw new Exception("ERROR: sub_layer_reserved_zero_35bits[$i]:$sub_layer_reserved_zero_35bits");
+                    }
                 } else {
                     $sub_layer_reserved_zero_43bits = $bit->getUIBits(43);
                     if ($sub_layer_reserved_zero_43bits !== 0) {
@@ -160,7 +165,7 @@ class IO_HEVC_ProfileTierLevel {
     }
     // conditions of 7.3.3 (same for general_* and sub_layer_*)
     function hasConstraintFlags($idc, $compat) {
-        foreach (array(4, 5, 6, 7, 8, 9, 10) as $j) {
+        foreach (array(4, 5, 6, 7, 8, 9, 10, 11) as $j) {
             if (($idc === $j) || $compat[$j]) {
                 return true;
             }
@@ -168,19 +173,20 @@ class IO_HEVC_ProfileTierLevel {
         return false;
     }
     function has14bitConstraintFlag($idc, $compat) {
-        foreach (array(5, 9, 10) as $j) {
+        foreach (array(5, 9, 10, 11) as $j) {
             if (($idc === $j) || $compat[$j]) {
                 return true;
             }
         }
         return false;
     }
+    // checked only when hasConstraintFlags() is false
+    function hasOnePictureOnlyFlag($idc, $compat) {
+        return ($idc === 2) || $compat[2];
+    }
     function hasInbldFlag($idc, $compat) {
-        if (((1 <= $idc) && ($idc <= 5)) || ($idc === 9)) {
-            return true;
-        }
-        foreach (array(1, 2, 3, 4, 5, 9) as $j) {
-            if ($compat[$j]) {
+        foreach (array(1, 2, 3, 4, 5, 9, 11) as $j) {
+            if (($idc === $j) || $compat[$j]) {
                 return true;
             }
         }
@@ -206,30 +212,17 @@ class IO_HEVC_ProfileTierLevel {
             $this->dump->printf($this, "        general_progressive_source_flag:%d general_interlaced_source_flag:%d".PHP_EOL);
             $this->dump->printf($this, "        general_non_packed_constraint_flag:%d".PHP_EOL);
             $this->dump->printf($this, "        general_frame_only_constraint_flag:%d".PHP_EOL);
-            if (($general_profile_idc === 4) || ($general_profile_compatibility_flag[4]) ||
-                ($general_profile_idc === 5) || ($general_profile_compatibility_flag[5]) ||
-                ($general_profile_idc === 6) || ($general_profile_compatibility_flag[6]) ||
-                ($general_profile_idc === 7) || ($general_profile_compatibility_flag[7]) ||
-                ($general_profile_idc === 8) || ($general_profile_compatibility_flag[8]) ||
-                ($general_profile_idc === 9) || ($general_profile_compatibility_flag[9]) ||
-                ($general_profile_idc === 10) || ($general_profile_compatibility_flag[10])) {
+            if ($this->hasConstraintFlags($general_profile_idc, $general_profile_compatibility_flag)) {
                 $this->dump->printf($this, "        general_max_12bit_constraint_flag:%d general_max_10bit_constraint_flag:%d general_max_8bit_constraint_flag:%d".PHP_EOL);
                 $this->dump->printf($this, "        general_max_422chroma_constraint_flag:%d general_max_420chroma_constraint_flag:%d general_max_monochrome_constraint_flag:%d".PHP_EOL);
                 $this->dump->printf($this, "        general_intra_constraint_flag:%d general_one_picture_only_constraint_flag:%d general_lower_bit_rate_constraint_flag:%d".PHP_EOL);
-                if (($general_profile_idc === 5) || ($general_profile_compatibility_flag[5]) ||
-                    ($general_profile_idc === 9) || ($general_profile_compatibility_flag[9]) ||
-                    ($general_profile_idc === 10) || ($general_profile_compatibility_flag[10])) {
+                if ($this->has14bitConstraintFlag($general_profile_idc, $general_profile_compatibility_flag)) {
                     $this->dump->printf($this, "        general_max_14bit_constraint_flag:%d".PHP_EOL);
                 }
+            } else if ($this->hasOnePictureOnlyFlag($general_profile_idc, $general_profile_compatibility_flag)) {
+                $this->dump->printf($this, "        general_one_picture_only_constraint_flag:%d".PHP_EOL);
             }
-            if (((1 <= $general_profile_idc) && ($general_profile_idc <= 5)) ||
-                ($general_profile_idc === 9) ||
-                $general_profile_compatibility_flag[1] ||
-                $general_profile_compatibility_flag[2] ||
-                $general_profile_compatibility_flag[3] ||
-                $general_profile_compatibility_flag[4] ||
-                $general_profile_compatibility_flag[5] ||
-                $general_profile_compatibility_flag[9]) {
+            if ($this->hasInbldFlag($general_profile_idc, $general_profile_compatibility_flag)) {
                 $this->dump->printf($this, "        general_inbld_flag:%d".PHP_EOL);
             }
         }
@@ -265,6 +258,8 @@ class IO_HEVC_ProfileTierLevel {
                     if ($this->has14bitConstraintFlag($idc, $compat)) {
                         $this->dump->printf($sub, "            sub_layer_max_14bit_constraint_flag:%d".PHP_EOL);
                     }
+                } else if ($this->hasOnePictureOnlyFlag($idc, $compat)) {
+                    $this->dump->printf($sub, "            sub_layer_one_picture_only_constraint_flag:%d".PHP_EOL);
                 }
                 if ($this->hasInbldFlag($idc, $compat)) {
                     $this->dump->printf($sub, "            sub_layer_inbld_flag:%d".PHP_EOL);

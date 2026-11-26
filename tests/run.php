@@ -151,6 +151,45 @@ if (is_object($hevc)) {
 }
 
 /*
+ * profile_tier_level: Main 10 one_picture_only_constraint_flag (profile_idc 2), profile_idc 11
+ */
+$hevc = parseHEVC(vps(ptl(2, 1 << (31 - 2), '0000000'.'1'.str_repeat('0', 35))));
+check('ptl idc:2 one_picture_only parse', true, is_object($hevc));
+if (is_object($hevc)) {
+    $ptl = $hevc->getNALByType(32)->unit->profile_tier_level;
+    check('ptl idc:2 one_picture_only', array(1, 0, 93),
+          array($ptl->general_one_picture_only_constraint_flag, $ptl->general_inbld_flag, $ptl->general_level_idc));
+    check('ptl idc:2 one_picture_only dump', true,
+          strpos(dumpOf($hevc), "        general_one_picture_only_constraint_flag:1\n        general_inbld_flag:0\n") !== false);
+}
+// idc 11: constraint flags with max_14bit_constraint_flag=1, inbld_flag
+$hevc = parseHEVC(vps(ptl(11, 1 << (31 - 11), '000000001'.'1'.str_repeat('0', 33))));
+check('ptl idc:11 parse', true, is_object($hevc));
+if (is_object($hevc)) {
+    $ptl = $hevc->getNALByType(32)->unit->profile_tier_level;
+    check('ptl idc:11', array(1, 1, 0, 93),
+          array($ptl->general_lower_bit_rate_constraint_flag, $ptl->general_max_14bit_constraint_flag,
+                $ptl->general_inbld_flag, $ptl->general_level_idc));
+    $out = dumpOf($hevc);
+    check('ptl idc:11 dump', true,
+          strpos($out, "        general_max_14bit_constraint_flag:1\n        general_inbld_flag:0\n") !== false);
+}
+// sub-layer with profile_idc 2 and one_picture_only_constraint_flag=1, level 30
+$sub0 = '00 0 00010'.sprintf('%032b', 1 << (31 - 2)).'1 0 0 1'.'0000000'.'1'.str_repeat('0', 35).'0'.sprintf('%08b', 30);
+$hevc = parseHEVC(vpsSub(1, $general.'1 1'.str_repeat('00', 7).$sub0));
+check('ptl sub-layer idc:2 parse', true, is_object($hevc));
+if (is_object($hevc)) {
+    $vps = $hevc->getNALByType(32)->unit;
+    $s0 = $vps->profile_tier_level->sub_layers[0];
+    check('ptl sub-layer idc:2', array(2, 1, 0, 30),
+          array($s0['sub_layer_profile_idc'], $s0['sub_layer_one_picture_only_constraint_flag'],
+                $s0['sub_layer_inbld_flag'], $s0['sub_layer_level_idc']));
+    check('ptl sub-layer idc:2 next field', 1, $vps->vps_sub_layer_ordering_info_present_flag);
+    check('ptl sub-layer idc:2 dump', true,
+          strpos(dumpOf($hevc), "            sub_layer_one_picture_only_constraint_flag:1\n            sub_layer_inbld_flag:0\n") !== false);
+}
+
+/*
  * IO_HEVC_ProfileTierLevel file name (psr-0 autoload, old file name, SPS.php alone)
  */
 // run $code in a child php with the repo and the current include_path, return stdout
