@@ -4,7 +4,7 @@ HEVC (H.265) のバイトストリームを NAL ユニットに分けて解釈�
 
 # 互換性
 
-IO_HEIF が依存している (composer.json で `"yoya/io_hevc": "~1.5"`)。[../IO_HEIF/IO/HEIF/HEVC.php](../IO_HEIF/IO/HEIF/HEVC.php) で次を直接使っている。
+IO_HEIF が依存している (composer.json で `"yoya/io_hevc": "~1.5 || ^2.0"`)。[../IO_HEIF/IO/HEIF/HEVC.php](../IO_HEIF/IO/HEIF/HEVC.php) で次を直接使っている。
 
 - `IO_HEVC::parse`, `getNALByType`, `getNALRawDataByType`
 - `$nal->unit` と SPS のプロパティ (`pic_width_in_luma_samples`, `pic_height_in_luma_samples`, `chroma_format_idc`, `bit_depth_luma_minus8`, `bit_depth_chroma_minus8`)
@@ -14,7 +14,7 @@ IO_HEIF が依存している (composer.json で `"yoya/io_hevc": "~1.5"`)。[..
 - 既存の挙動を変える修正は、依存側 (`../IO_*`) での使われ方を grep で確かめてから行う。
 - 明らかなバグ修正以外で挙動が変わるもの (プロパティ名、`getNAL*` の返り値、ダンプの形式など) は、メジャーバージョンを上げて扱う。
   `ps_seq_parameter_set_id` (誤記) や `ProfleTierLevel.php` (ファイル名の誤記) の名前を直すのもこれに当たる。
-- メジャーバージョンを上げたら、IO_HEIF の composer.json の `~1.5` も合わせて直す必要がある (IO_HEVC を先にリリースする)。
+- メジャーバージョンを上げたら、IO_HEIF の composer.json の制約も合わせて直す必要がある (IO_HEVC を先にリリースする)。
 
 # テスト
 
