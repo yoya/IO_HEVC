@@ -98,5 +98,12 @@ foreach (array(0, 6) as $idc) {
     }
 }
 
+/*
+ * profile_tier_level dump: general_max_422chroma_constraint_flag (profile_idc 4)
+ */
+$hevc = parseHEVC(vps(ptl(4, 1 << (31 - 4), "000100000".str_repeat("0", 34))));
+check("ptl 422chroma parse", 1, $hevc->getNALByType(32)->unit->profile_tier_level->general_max_422chroma_constraint_flag);
+check("ptl 422chroma dump", true, strpos(dumpOf($hevc), "general_max_422chroma_constraint_flag:1 general_max_420chroma_constraint_flag:0") !== false);
+
 echo "passed: $passed, failed: $failed".PHP_EOL;
 exit($failed ? 1 : 0);

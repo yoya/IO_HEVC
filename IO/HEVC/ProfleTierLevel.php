@@ -128,7 +128,7 @@ class IO_HEVC_ProfileTierLevel {
                 ($general_profile_idc === 9) || ($general_profile_compatibility_flag[9]) ||
                 ($general_profile_idc === 10) || ($general_profile_compatibility_flag[10])) {
                 $this->dump->printf($this, "        general_max_12bit_constraint_flag:%d general_max_10bit_constraint_flag:%d general_max_8bit_constraint_flag:%d".PHP_EOL);
-                $this->dump->printf($this, "        general_max_420chroma_constraint_flag:%d general_max_monochrome_constraint_flag:%d".PHP_EOL);
+                $this->dump->printf($this, "        general_max_422chroma_constraint_flag:%d general_max_420chroma_constraint_flag:%d general_max_monochrome_constraint_flag:%d".PHP_EOL);
                 $this->dump->printf($this, "        general_intra_constraint_flag:%d general_one_picture_only_constraint_flag:%d general_lower_bit_rate_constraint_flag:%d".PHP_EOL);
                 if (($general_profile_idc === 5) || ($general_profile_compatibility_flag[5]) ||
                     ($general_profile_idc === 9) || ($general_profile_compatibility_flag[9]) ||
