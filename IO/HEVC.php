@@ -16,6 +16,7 @@ require_once dirname(__FILE__).'/HEVC/NAL.php';
 
 class IO_HEVC {
     var $_nalList = null;
+    var $nalList = null;
     var $_hevcdata = null;
 
     function parse($hevcdata, $opts = array()) {

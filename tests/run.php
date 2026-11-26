@@ -5,8 +5,7 @@
  *   IO_Bit is loaded from vendor/ (composer install) or include_path.
  */
 
-// dynamic property deprecations (PHP 8.2+) are not tested here
-error_reporting(E_ALL & ~E_DEPRECATED);
+error_reporting(E_ALL);
 
 $root = dirname(dirname(__FILE__));
 if (is_readable($root.'/vendor/autoload.php')) {
@@ -170,6 +169,28 @@ check('ptl old file name', 'yes',
                'require_once "IO/HEVC.php"; echo class_exists("IO_HEVC_ProfileTierLevel", false) ? "yes" : "no";'));
 check('ptl from SPS.php', 'yes',
       childPHP('require_once "IO/HEVC/NAL/SPS.php"; echo class_exists("IO_HEVC_ProfileTierLevel", false) ? "yes" : "no";'));
+
+/*
+ * no PHP 8.2+ dynamic property deprecations in the sample output
+ */
+$nal = "\x40\x01".epb(bits2bytes('0000 1 1 000000 000 1'.str_repeat('1', 16).
+                                   ptl(1, 1 << (31 - 1), str_repeat('0', 43)).'0'.'1'));
+$tmp = tempnam(sys_get_temp_dir(), 'hevc');
+file_put_contents($tmp, "\0\0\0\1".$nal);
+foreach (array('hevcnalu.php -t 32' => $nal, 'hevcdump.php' => null) as $sample => $expect) {
+    list($script, $args) = array_pad(explode(' ', $sample, 2), 2, '');
+    $cmd = escapeshellarg(PHP_BINARY).' -d error_reporting=-1 -d display_errors=stdout -d log_errors=0'.
+        ' -d include_path='.escapeshellarg(get_include_path()).' '.
+        escapeshellarg($root.'/sample/'.$script).' -f '.escapeshellarg($tmp).' '.$args;
+    $out = shell_exec($cmd);
+    if (is_null($expect)) {
+        check("$script no deprecation", false, strpos($out, 'Deprecated') !== false);
+        check("$script output", true, strpos($out, 'nal_unit_type:32(VPS_NUT)') !== false);
+    } else {
+        check("$script raw output", bin2hex($expect), bin2hex($out));
+    }
+}
+unlink($tmp);
 
 echo "passed: $passed, failed: $failed".PHP_EOL;
 exit($failed ? 1 : 0);

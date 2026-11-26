@@ -2,6 +2,8 @@
 
 require_once dirname(__FILE__).'/Dump.php';
 
+// syntax element fields are created as they are read (some only conditionally)
+#[\AllowDynamicProperties]
 class IO_HEVC_ProfileTierLevel {
     // 7.3.3 profile_tier_level
     function __construct() {

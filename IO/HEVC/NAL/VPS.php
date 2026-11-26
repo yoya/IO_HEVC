@@ -9,6 +9,8 @@
 require_once dirname(__FILE__).'/../Dump.php';
 require_once dirname(__FILE__).'/../ProfileTierLevel.php';
 
+// syntax element fields are created as they are read (some only conditionally)
+#[\AllowDynamicProperties]
 class IO_HEVC_NAL_VPS {
     // Table 7-3.2.1  (T-REC-H.265-201612)
     // video_parameter_set_rbsp

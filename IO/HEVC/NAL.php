@@ -12,6 +12,11 @@ require_once dirname(__FILE__).'/NAL/PPS.php';
 require_once dirname(__FILE__).'/NAL/Unknown.php';
 
 class IO_HEVC_NAL {
+    var $dump = null;
+    var $header = null;
+    var $unit = null;
+    var $_offset = null;
+    var $_length = null;
     function __construct() {
         $this->dump = new IO_HEVC_Dump();
     }
