@@ -13,7 +13,8 @@ IO_HEIF が依存している (composer.json で `"yoya/io_hevc": "~1.5 || ^2.0"
 
 - 既存の挙動を変える修正は、依存側 (`../IO_*`) での使われ方を grep で確かめてから行う。
 - 明らかなバグ修正以外で挙動が変わるもの (プロパティ名、`getNAL*` の返り値、ダンプの形式など) は、メジャーバージョンを上げて扱う。
-  `ps_seq_parameter_set_id` (誤記) や `ProfleTierLevel.php` (ファイル名の誤記) の名前を直すのもこれに当たる。
+  `ps_seq_parameter_set_id` (誤記) の名前を直すのもこれに当たる。
+- `IO/HEVC/ProfleTierLevel.php` (ファイル名の誤記) は、古い require のために `IO/HEVC/ProfileTierLevel.php` を読むだけのファイルとして残している。消すのはメジャーバージョンを上げるとき。
 - メジャーバージョンを上げたら、IO_HEIF の composer.json の制約も合わせて直す必要がある (IO_HEVC を先にリリースする)。
 
 # テスト
