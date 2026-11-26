@@ -62,7 +62,7 @@ unit:
 - hevcnalu.php (指定した種類の最初の NAL ユニットを、NAL ヘッダ込みのバイト列で出力する)
 
 ```
-% php -d error_reporting='E_ALL & ~E_DEPRECATED' vendor/yoya/io_hevc/sample/hevcnalu.php -f input.265 -t 33 > sps.bin
+% php vendor/yoya/io_hevc/sample/hevcnalu.php -f input.265 -t 33 > sps.bin
 % xxd sps.bin
 00000000: 4201 0101 4000 0003 0090 0000 0300 0003  B...@...........
 00000010: 005d a020 8105 97                        .]. ...
@@ -99,11 +99,12 @@ level_idc:93
 | `IO_HEVC_NAL_VPS` | VPS。profile_tier_level まで |
 | `IO_HEVC_NAL_SPS` | SPS。profile_tier_level、画像サイズ、conformance window、ビット深度、`log2_max_pic_order_cnt_lsb_minus4` まで |
 | `IO_HEVC_NAL_PPS`, `IO_HEVC_NAL_Unknown` | 中身を解釈しない (PPS とそれ以外の種類) |
-| `IO_HEVC_ProfileTierLevel` | profile_tier_level (ファイル名は `IO/HEVC/ProfleTierLevel.php`) |
+| `IO_HEVC_ProfileTierLevel` | profile_tier_level。サブレイヤの値も読む (`IO/HEVC/ProfileTierLevel.php`。以前のファイル名 `IO/HEVC/ProfleTierLevel.php` も require できる) |
 | `IO_HEVC_Bit` | `IO_Bit` の派生。`getUI8` / `getUIBit` / `getData` でエミュレーション防止バイト (`00 00 03` の `03`) を読み飛ばす。指数ゴロム符号の `getUIBitsEG()` / `getSIBitsEG()` |
 | `IO_Bit` (別パッケージ) | ビット単位の読み込み |
 
 - 解釈した値は、仕様書のシンタックス要素名のプロパティで持つ (`$nal->unit->pic_width_in_luma_samples` など)。
+- profile_tier_level のサブレイヤ i の値 (`sub_layer_profile_idc[i]`, `sub_layer_level_idc[i]` など) は、`sub_layers[i]` にシンタックス要素名をキーにした配列で持つ。present_flag が 0 の値は入らない。
 - `getNALByType()` / `getNALRawDataByType()` は、その種類の最初の NAL ユニットを返す。無ければ `null`。
 - `getNALRawDataByType()` は開始コードを除き、NAL ヘッダとエミュレーション防止バイトを含んだ元のバイト列を返す。
 - 書き出し (build) の機能はありません。
@@ -111,11 +112,9 @@ level_idc:93
 # 既知の制限
 
 - VPS と SPS は先頭の一部だけを解釈する。PPS、スライス、SEI などは解釈しない。
-- `sps_max_sub_layers_minus1` (VPS では `vps_max_sub_layers_minus1`) が 0 より大きい (時間方向のサブレイヤがある) と、「not implemented yet」の例外になる。
 - `nuh_layer_id` が 0 でない SPS (H.265 Annex F) には対応していない。
 - SPS のプロパティ名 `ps_seq_parameter_set_id` は仕様書の `sps_seq_parameter_set_id` の誤記だが、互換性のためそのままにしている。
 - hevcdump.php の `-h` `-t` `-v` `-d` は受け付けるが効果は無い。hevcnalu.php は `-t` が必須で、標準入力 (`-f -`) には対応していない。
-- PHP 8.2 以降では動的プロパティの Deprecated メッセージが出る。CLI では標準出力に混じるので、hevcnalu.php の出力をファイルにするときは `-d error_reporting='E_ALL & ~E_DEPRECATED'` を付ける。
 
 # Test
 

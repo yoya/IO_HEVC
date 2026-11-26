@@ -60,7 +60,7 @@ unit:
 - hevcnalu.php (writes the first NAL unit of the given type, including the NAL header)
 
 ```
-% php -d error_reporting='E_ALL & ~E_DEPRECATED' vendor/yoya/io_hevc/sample/hevcnalu.php -f input.265 -t 33 > sps.bin
+% php vendor/yoya/io_hevc/sample/hevcnalu.php -f input.265 -t 33 > sps.bin
 % xxd sps.bin
 00000000: 4201 0101 4000 0003 0090 0000 0300 0003  B...@...........
 00000010: 005d a020 8105 97                        .]. ...
@@ -97,11 +97,12 @@ level_idc:93
 | `IO_HEVC_NAL_VPS` | VPS, up to profile_tier_level |
 | `IO_HEVC_NAL_SPS` | SPS, up to profile_tier_level, picture size, conformance window, bit depth and `log2_max_pic_order_cnt_lsb_minus4` |
 | `IO_HEVC_NAL_PPS`, `IO_HEVC_NAL_Unknown` | Content not parsed (PPS and other types) |
-| `IO_HEVC_ProfileTierLevel` | profile_tier_level (the file name is `IO/HEVC/ProfleTierLevel.php`) |
+| `IO_HEVC_ProfileTierLevel` | profile_tier_level, including the sub-layer values (`IO/HEVC/ProfileTierLevel.php`; the former file name `IO/HEVC/ProfleTierLevel.php` can still be required) |
 | `IO_HEVC_Bit` | Subclass of `IO_Bit`. `getUI8` / `getUIBit` / `getData` skip emulation prevention bytes (the `03` of `00 00 03`). Exp-Golomb `getUIBitsEG()` / `getSIBitsEG()` |
 | `IO_Bit` (separate package) | Bit-level reading |
 
 - Parsed values are properties named after the spec's syntax elements (`$nal->unit->pic_width_in_luma_samples` etc.).
+- The values of sub-layer i in profile_tier_level (`sub_layer_profile_idc[i]`, `sub_layer_level_idc[i]` etc.) are in `sub_layers[i]`, an array keyed by syntax element name. Values whose present_flag is 0 are not set.
 - `getNALByType()` / `getNALRawDataByType()` return the first NAL unit of the type, or `null` if there is none.
 - `getNALRawDataByType()` returns the original bytes without the start code, including the NAL header and emulation prevention bytes.
 - There is no writer (build).
@@ -109,11 +110,9 @@ level_idc:93
 # Known limitations
 
 - Only the first part of the VPS and SPS is parsed. PPS, slices, SEI and others are not parsed.
-- If `sps_max_sub_layers_minus1` (`vps_max_sub_layers_minus1` for the VPS) is greater than 0 (temporal sub-layers), a "not implemented yet" exception is thrown.
 - SPS with a non-zero `nuh_layer_id` (H.265 Annex F) is not supported.
 - The SPS property name `ps_seq_parameter_set_id` is a typo of the spec's `sps_seq_parameter_set_id`, kept for compatibility.
 - hevcdump.php accepts `-h` `-t` `-v` `-d` but they have no effect. hevcnalu.php requires `-t` and does not read standard input (`-f -`).
-- PHP 8.2 or later prints Deprecated messages for dynamic properties. On the CLI they go to standard output, so add `-d error_reporting='E_ALL & ~E_DEPRECATED'` when writing the output of hevcnalu.php to a file.
 
 # Test
 
