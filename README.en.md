@@ -3,7 +3,7 @@ IO_HEVC
 
 This is a library for splitting an HEVC (H.265) byte stream (Annex B format) into NAL units and interpreting them.
 It reads the main values of the VPS and SPS (profile and level, picture size, chroma format, bit depth).
-IO_HEIF uses it to make hvcC from HEIC.
+IO_HEIF uses it to build the hvcC box when converting an HEVC Annex B byte stream to HEIC.
 IO_Bit is required. Not limited in use, free to copy and modify by MIT license.
 Please contact me if it doesn't work in your environment or you want new features.
 

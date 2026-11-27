@@ -5,7 +5,7 @@ English version: [README.en.md](README.en.md)
 
 HEVC (H.265) のバイトストリーム (Annex B 形式) を NAL ユニットに分けて解釈する為のライブラリです。
 VPS と SPS の主な値 (プロファイル・レベル、画像サイズ、色差フォーマット、ビット深度) を読めます。
-IO_HEIF が HEIC から hvcC を作るときに使っています。
+IO_HEIF が HEVC の Annex B バイトストリームから HEIC の hvcC box を作るときに使います。
 IO_Bit が必要です。利用に制限はかけません。コピーも改変もご自由にどうぞ。MIT ライセンスにしました。
 自分の環境だと動かないとか、機能が欲しいとかいった要望があれば連絡下さい。
 
@@ -126,3 +126,9 @@ level_idc:93
 
 - ITU-T H.265 High efficiency video coding
   - https://www.itu.int/rec/T-REC-H.265
+
+## IO_Bit の利用箇所
+
+`IO_HEVC_Bit` は `IO_Bit` を継承し、VPS・SPS のビットフィールドの読み込みに Exp-Golomb 符号の読み取りを加えます。
+
+[IO_Bit Wiki](https://github.com/yoya/IO_Bit/wiki)
