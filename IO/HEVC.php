@@ -1,7 +1,7 @@
 <?php
 
 /*
-  IO_HEVC class v2.0
+  IO_HEVC class v2.1
   (c) 2017/09/14 yoya@awm.jp
   ref) https://www.itu.int/rec/T-REC-H.265
  */
