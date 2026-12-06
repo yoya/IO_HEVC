@@ -37,6 +37,16 @@ class IO_HEVC {
             list($baseOffset, $dummy) = $bit->getOffset();
             $bit_hevc->setOffset($baseOffset, 0);
             $nal->_offset = $baseOffset;
+            // start of the start code (zero_byte of a 4 byte start code included)
+            $count = count($this->nalList);
+            if ($count > 0) {
+                $prev = $this->nalList[$count - 1];
+                $nal->_startOffset = $prev->_offset + $prev->_length;
+            } else if (($baseOffset >= 4) && ($hevcdata[$baseOffset - 4] === "\0")) {
+                $nal->_startOffset = $baseOffset - 4;
+            } else {
+                $nal->_startOffset = $baseOffset - 3;
+            }
             $nal->parse($bit_hevc);
             list($offset, $dummy) = $bit->getOffset();
             $bit->setOffset($offset, 0);
@@ -83,9 +93,14 @@ class IO_HEVC {
         }
     }
 
-    function dump() {
+    function dump($opts = array()) {
+        $bitio = null;
+        if (empty($opts['hexdump']) === false) {
+            $bitio = new IO_Bit();
+            $bitio->input($this->_hevcdata);
+        }
         foreach ($this->nalList as $nal) {
-            $nal->dump();
+            $nal->dump($opts, $bitio);
         }
     }
 }

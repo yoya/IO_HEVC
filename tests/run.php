@@ -514,6 +514,32 @@ foreach (array(34 => "\x44\x01\xc0\x40", 19 => "\x26\x01\xaf\x00\x00\x03\x00\x00
     check("hevcnalu -t $type raw", bin2hex($expect), bin2hex($stdout));
 }
 
+/*
+ * -h: hexdump of each NAL unit (start code, NAL header and payload)
+ */
+$hexHead = "             0  1  2  3  4  5  6  7   8  9  a  b  c  d  e  f  0123456789abcdef\n";
+$hevc = parseHEVC(file_get_contents("$datadir/main.hevc"));
+ob_start();
+$hevc->dump(array('hexdump' => true));
+$out = ob_get_clean();
+check('dump -h hexdump count', 7, substr_count($out, $hexHead));
+check('dump -h AUD (zero_byte of the 4 byte start code)', true,
+      strpos($out, "unit:\n".$hexHead."0x00000000     00 00 00 01 46 01 50 ") !== false);
+check('dump -h VPS after the unit lines', true,
+      strpos($out, "(count:0)\n".$hexHead."0x00000000                           00 00 00 01 40 01 0c 01 ") !== false);
+check('dump -h TRAIL_R', true, strpos($out, "0x00000060                    00 00  00 01 02 02 d0 00 00 03 ") !== false);
+check('dump -h without hexdump lines unchanged', dumpOf($hevc), str_replace($hexHead, '', preg_replace('/^0x[0-9a-f]{8} .*\n/m', '', $out)));
+check('dump without -h has no hexdump', false, strpos(dumpOf($hevc), $hexHead));
+foreach (array('main.hevc', 'main10_sublayers.hevc', 'rext444.hevc') as $file) {
+    list($status, $stdout, $stderr) = runPHP(array($root.'/sample/hevcdump.php', '-f', "$datadir/$file", '-h'));
+    list($status2, $plain, $stderr2) = runPHP(array($root.'/sample/hevcdump.php', '-f', "$datadir/$file"));
+    $hevc = parseHEVC(file_get_contents("$datadir/$file"));
+    check("hevcdump -h $file exit status", 0, $status);
+    check("hevcdump -h $file no warnings", '', $stderr);
+    check("hevcdump -h $file hexdump count", count($hevc->nalList), substr_count($stdout, $hexHead));
+    check("hevcdump $file without -h", dumpOf($hevc), $plain);
+}
+
 check('no warnings in this process', array(), $warnings);
 
 echo "passed: $passed, failed: $failed".PHP_EOL;

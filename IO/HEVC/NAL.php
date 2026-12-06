@@ -17,6 +17,7 @@ class IO_HEVC_NAL {
     var $unit = null;
     var $_offset = null;
     var $_length = null;
+    var $_startOffset = null;
     function __construct() {
         $this->dump = new IO_HEVC_Dump();
     }
@@ -68,7 +69,7 @@ class IO_HEVC_NAL {
         $header["nuh_temporal_id_plus1"] = $bit->getUIBits(3);
         return $header;
     }
-    function dump() {
+    function dump($opts = array(), $bitio = null) {
         $header = $this->header;
         $unit = $this->unit;
         $type = $header["nal_unit_type"];
@@ -79,6 +80,9 @@ class IO_HEVC_NAL {
         echo "unit:".PHP_EOL;
         if (isset($unit->dump)) {
             $unit->dump();
+        }
+        if ((empty($opts['hexdump']) === false) && (! is_null($bitio))) {
+            $bitio->hexdump($this->_startOffset, $this->_offset + $this->_length - $this->_startOffset);
         }
     }
 }
