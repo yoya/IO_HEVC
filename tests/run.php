@@ -541,7 +541,7 @@ foreach (array('main.hevc', 'main10_sublayers.hevc', 'rext444.hevc') as $file) {
 }
 
 /*
- * build(): round trip, header edit, exceptions
+ * build(): round trip, header edit, exceptions, sample/hevcrebuild.php
  */
 foreach (array('main.hevc', 'main10_sublayers.hevc', 'rext444.hevc', 'no_startcode.hevc') as $file) {
     $data = file_get_contents("$datadir/$file");
@@ -575,6 +575,19 @@ check('build before parse throws', true, is_object(checkThrows('build before par
     $hevc = new IO_HEVC();
     $hevc->build();
 })));
+foreach (array('main.hevc', 'rext444.hevc') as $file) {
+    $data = file_get_contents("$datadir/$file");
+    list($status, $stdout, $stderr) = runPHP(array($root.'/sample/hevcrebuild.php', '-f', "$datadir/$file"));
+    check("hevcrebuild $file exit status", 0, $status);
+    check("hevcrebuild $file no warnings", '', $stderr);
+    check("hevcrebuild $file output", bin2hex($data), bin2hex($stdout));
+}
+list($status, $stdout, $stderr) = runPHP(array($root.'/sample/hevcrebuild.php', '-f', '-'), file_get_contents("$datadir/main10_sublayers.hevc"));
+check('hevcrebuild stdin', array(0, bin2hex(file_get_contents("$datadir/main10_sublayers.hevc"))), array($status, bin2hex($stdout)));
+list($status, $stdout, $stderr) = runPHP(array($root.'/sample/hevcrebuild.php', '-f', "$datadir/bad_vps_reserved.hevc"));
+check('hevcrebuild bad_vps_reserved.hevc', array(1, '', "ERROR; vps_reserved_0xffff_16bits:65534\n"), array($status, $stdout, $stderr));
+list($status, $stdout, $stderr) = runPHP(array($root.'/sample/hevcrebuild.php'));
+check('hevcrebuild without -f', array(1, true), array($status, strpos($stderr, "Usage: php hevcrebuild.php") === 0));
 
 check('no warnings in this process', array(), $warnings);
 
