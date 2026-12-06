@@ -103,4 +103,26 @@ class IO_HEVC {
             $nal->dump($opts, $bitio);
         }
     }
+
+    /*
+     * Writes the byte stream from nalList. The bytes before the first
+     * start code and each start code are written as in the input, the
+     * NAL header from the header fields, the rest of each NAL unit
+     * (payload with emulation prevention bytes) as the original bytes.
+     * Parsed VPS/SPS fields are not re-encoded.
+     */
+    function build($opts = array()) {
+        $data = $this->_hevcdata;
+        if (is_null($data)) {
+            throw new Exception("ERROR: build: nothing parsed");
+        }
+        if (count($this->nalList) === 0) {
+            return $data;
+        }
+        $out = substr($data, 0, $this->nalList[0]->_startOffset);
+        foreach ($this->nalList as $nal) {
+            $out .= $nal->build($data);
+        }
+        return $out;
+    }
 }

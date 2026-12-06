@@ -540,6 +540,42 @@ foreach (array('main.hevc', 'main10_sublayers.hevc', 'rext444.hevc') as $file) {
     check("hevcdump $file without -h", dumpOf($hevc), $plain);
 }
 
+/*
+ * build(): round trip, header edit, exceptions
+ */
+foreach (array('main.hevc', 'main10_sublayers.hevc', 'rext444.hevc', 'no_startcode.hevc') as $file) {
+    $data = file_get_contents("$datadir/$file");
+    check("build round trip $file", bin2hex($data), bin2hex(parseHEVC($data)->build()));
+}
+// leading bytes, 3 and 4 byte start codes, trailing zero bytes
+foreach (array("xx\0\0\0\1\x02\x01\xaa\0\0\0\0\0\1\x26\x01\0\0\3\1", "\0\0\1\x02\x01\x80\0\0\1\x02\x01", '') as $data) {
+    check('build round trip '.bin2hex($data), bin2hex($data), bin2hex(parseHEVC($data)->build()));
+}
+// NAL header from the fields, payload (with emulation prevention bytes) as is
+$data = file_get_contents("$datadir/main.hevc");
+$hevc = parseHEVC($data);
+$nal = $hevc->getNALByType(1);  // TRAIL_R
+$nal->header['nal_unit_type'] = 0;  // TRAIL_N
+$nal->header['nuh_temporal_id_plus1'] = 3;
+$built = $hevc->build();
+check('build edited header', bin2hex(substr($data, 0, 106)."\x00\x03".substr($data, 108)), bin2hex($built));
+$hevc2 = parseHEVC($built);
+check('build edited header reparse', array(0, 3, 106, 8),
+      array($hevc2->nalList[6]->header['nal_unit_type'], $hevc2->nalList[6]->header['nuh_temporal_id_plus1'],
+            $hevc2->nalList[6]->_offset, $hevc2->nalList[6]->_length));
+// parsed SPS fields are not re-encoded
+$hevc = parseHEVC($data);
+$hevc->getNALByType(33)->unit->pic_width_in_luma_samples = 640;
+check('build SPS fields not re-encoded', bin2hex($data), bin2hex($hevc->build()));
+$hevc = parseHEVC($data);
+$hevc->nalList[0]->header['nal_unit_type'] = 64;
+check('build nal_unit_type out of range throws', 'ERROR: build: nal_unit_type:64 out of range',
+      checkThrows('build nal_unit_type out of range', function () use ($hevc) { $hevc->build(); })->getMessage());
+check('build before parse throws', true, is_object(checkThrows('build before parse', function () {
+    $hevc = new IO_HEVC();
+    $hevc->build();
+})));
+
 check('no warnings in this process', array(), $warnings);
 
 echo "passed: $passed, failed: $failed".PHP_EOL;

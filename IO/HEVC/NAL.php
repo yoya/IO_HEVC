@@ -85,6 +85,26 @@ class IO_HEVC_NAL {
             $bitio->hexdump($this->_startOffset, $this->_offset + $this->_length - $this->_startOffset);
         }
     }
+    // start code and payload from $data (the parsed input), NAL header from the fields
+    function build($data) {
+        if ($this->_length < 2) {
+            throw new Exception("ERROR: build: NAL unit at offset {$this->_offset} is shorter than its header");
+        }
+        $header = $this->header;
+        $widths = array("forbidden_zero_bit" => 1, "nal_unit_type" => 6,
+                        "nuh_layer_id" => 6, "nuh_temporal_id_plus1" => 3);
+        $bit = new IO_Bit();
+        foreach ($widths as $name => $width) {
+            $v = $header[$name];
+            if ((! is_int($v)) || ($v < 0) || ((1 << $width) <= $v)) {
+                throw new Exception("ERROR: build: $name:".var_export($v, true)." out of range");
+            }
+            $bit->putUIBits($v, $width);
+        }
+        return substr($data, $this->_startOffset, $this->_offset - $this->_startOffset).
+            $bit->output().
+            substr($data, $this->_offset + 2, $this->_length - 2);
+    }
 }
 
 
