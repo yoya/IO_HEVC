@@ -19,7 +19,7 @@ MIT License
 
 # Usage
 
-- hevcdump.php (dump of each NAL unit; `-f -` reads from standard input)
+- hevcdump.php (dump of each NAL unit; `-f -` reads from standard input; `-h` adds a hexdump of each NAL unit's bytes, start code included)
 
 ```
 % php vendor/yoya/io_hevc/sample/hevcdump.php -f input.265
@@ -66,6 +66,12 @@ unit:
 00000010: 005d a020 8105 97                        .]. ...
 ```
 
+- hevcrebuild.php (writes the stream again from the parsed result; `-f -` reads from standard input)
+
+```
+% php vendor/yoya/io_hevc/sample/hevcrebuild.php -f input.265 > output.265
+```
+
 - From PHP
 
 ```php
@@ -105,14 +111,15 @@ level_idc:93
 - The values of sub-layer i in profile_tier_level (`sub_layer_profile_idc[i]`, `sub_layer_level_idc[i]` etc.) are in `sub_layers[i]`, an array keyed by syntax element name. Values whose present_flag is 0 are not set.
 - `getNALByType()` / `getNALRawDataByType()` return the first NAL unit of the type, or `null` if there is none.
 - `getNALRawDataByType()` returns the original bytes without the start code, including the NAL header and emulation prevention bytes.
-- There is no writer (build).
+- `build()` writes the bytes from `nalList` and returns them as a string. The bytes before the first start code and each start code (3 or 4 bytes) are written as in the input, the NAL header from the `header` values, and the rest of each NAL unit (including emulation prevention bytes) as the original bytes. An unmodified parse builds the same bytes as the input.
 
 # Known limitations
 
 - Only the first part of the VPS and SPS is parsed. PPS, slices, SEI and others are not parsed.
 - SPS with a non-zero `nuh_layer_id` (H.265 Annex F) is not supported.
 - The SPS property name `ps_seq_parameter_set_id` is a typo of the spec's `sps_seq_parameter_set_id`, kept for compatibility.
-- hevcdump.php accepts `-h` `-t` `-v` `-d` but they have no effect. hevcnalu.php requires `-t` and does not read standard input (`-f -`).
+- `build()` does not re-encode the VPS, SPS or other contents. Changing `$nal->unit` values (`pic_width_in_luma_samples` etc.) is not reflected in the output.
+- hevcdump.php accepts `-t` `-v` `-d` but they have no effect. hevcnalu.php requires `-t` and does not read standard input (`-f -`).
 
 # Test
 

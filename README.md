@@ -21,7 +21,7 @@ MIT License
 
 # Usage
 
-- hevcdump.php (NAL ユニットごとのダンプ。`-f -` で標準入力から読む)
+- hevcdump.php (NAL ユニットごとのダンプ。`-f -` で標準入力から読む。`-h` で各 NAL ユニットのバイト列 (開始コード込み) を 16 進ダンプする)
 
 ```
 % php vendor/yoya/io_hevc/sample/hevcdump.php -f input.265
@@ -68,6 +68,12 @@ unit:
 00000010: 005d a020 8105 97                        .]. ...
 ```
 
+- hevcrebuild.php (解釈した結果から書き出し直す。`-f -` で標準入力から読む)
+
+```
+% php vendor/yoya/io_hevc/sample/hevcrebuild.php -f input.265 > output.265
+```
+
 - PHP から使う
 
 ```php
@@ -107,14 +113,15 @@ level_idc:93
 - profile_tier_level のサブレイヤ i の値 (`sub_layer_profile_idc[i]`, `sub_layer_level_idc[i]` など) は、`sub_layers[i]` にシンタックス要素名をキーにした配列で持つ。present_flag が 0 の値は入らない。
 - `getNALByType()` / `getNALRawDataByType()` は、その種類の最初の NAL ユニットを返す。無ければ `null`。
 - `getNALRawDataByType()` は開始コードを除き、NAL ヘッダとエミュレーション防止バイトを含んだ元のバイト列を返す。
-- 書き出し (build) の機能はありません。
+- `build()` は `nalList` からバイト列を書き出して文字列で返す。最初の開始コードより前のバイト列と各開始コード (3 バイト / 4 バイト) は入力のまま、NAL ヘッダは `header` の値から、NAL ヘッダより後ろ (エミュレーション防止バイトを含む) は元のバイト列をそのまま書く。手を加えずに parse したものは入力と同じバイト列になる。
 
 # 既知の制限
 
 - VPS と SPS は先頭の一部だけを解釈する。PPS、スライス、SEI などは解釈しない。
 - `nuh_layer_id` が 0 でない SPS (H.265 Annex F) には対応していない。
 - SPS のプロパティ名 `ps_seq_parameter_set_id` は仕様書の `sps_seq_parameter_set_id` の誤記だが、互換性のためそのままにしている。
-- hevcdump.php の `-h` `-t` `-v` `-d` は受け付けるが効果は無い。hevcnalu.php は `-t` が必須で、標準入力 (`-f -`) には対応していない。
+- `build()` は VPS・SPS などの中身を書き直さない。`$nal->unit` の値 (`pic_width_in_luma_samples` など) を変えても出力には反映されない。
+- hevcdump.php の `-t` `-v` `-d` は受け付けるが効果は無い。hevcnalu.php は `-t` が必須で、標準入力 (`-f -`) には対応していない。
 
 # Test
 
